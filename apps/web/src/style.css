@@ -1,0 +1,89 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #eff4f7;
+  color: #183044;
+  font: 16px system-ui;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 36px 24px;
+}
+h1 {
+  font-size: 44px;
+  margin: 8px 0;
+}
+aside {
+  background: #dcece8;
+  padding: 16px;
+  margin: 24px 0;
+  border-radius: 10px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+article,
+form {
+  background: white;
+  border: 1px solid #d5e0e5;
+  border-radius: 12px;
+  padding: 20px;
+}
+strong {
+  display: block;
+  font-size: 32px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+.assets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+small {
+  color: #526b7c;
+}
+label {
+  display: block;
+  margin: 14px 0;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+}
+button {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin-top: 12px;
+  background: #006f6a;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+form {
+  align-self: start;
+}
+input {
+  margin-right: 8px;
+}
+@media (max-width: 760px) {
+  .workspace,
+  .assets {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+}
