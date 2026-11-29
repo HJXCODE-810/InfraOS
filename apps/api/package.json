@@ -1,0 +1,16 @@
+{
+  "name": "@infratwin/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@infratwin/contracts": "*",
+    "@infratwin/engine": "*",
+    "@infratwin/fixtures": "*",
+    "fastify": "^5.6.0"
+  }
+}
