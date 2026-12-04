@@ -1,6 +1,6 @@
 # V1 story backlog
 
-Status: **planned** unless an individual story has an evidence-linked implementation record. The Day 1 prototype covers part of US-301 and the platform skeleton only. Write a separate Given/When/Then story specification when a story enters the next implementation slice; include value, priority, dependencies, frontend/API/engine/data tasks, tests, and definition of done.
+Status: **planned** unless an individual story has an evidence-linked implementation record. The Day 1 prototype covers part of US-301 and the platform skeleton only. [US-01 and US-02](US-01-02-synthetic-network-outage.md) now have an initial local implementation; automated verification remains pending.
 
 | Epic | Stories | Planned slice |
 |---|---|---|
@@ -14,4 +14,4 @@ Status: **planned** unless an individual story has an evidence-linked implementa
 | History, Replay and Reports | US-801 save; 802 retrieve; 803 replay; 804 JSON report; 805 printable report; 806 reproducibility verification | 6, 7 |
 | Platform and Production | US-901 environments; 902 CI; 903 dataset validation; 904 migrations; 905 Sites release; 906 health; 907 operations docs; 908 resource protection | Task 000, 6, 7 |
 
-**Priority order:** Task 000 runtime proof; canonical contracts and fixtures; complete outage and impact engine; generator; scheduler; counterfactual analytics; history/reports; full UI and release. Manual repair order follows the three automatic strategies. V2 agent work is excluded from this backlog.
+**Priority order:** Task 000 runtime proof; canonical contracts and fixtures; complete outage and impact engine; generator; scheduler; counterfactual analytics; history/reports; full UI and release. Manual repair order follows the three automatic strategies. V2 agent work is excluded from this backlog. The local app now has a versioned synthetic-network contract, fixed starter/Navapur fixtures, and node/connection outage inputs; Sites compatibility remains unverified.

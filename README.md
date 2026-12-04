@@ -8,7 +8,7 @@ The product is being designed for engineering students, infrastructure planners,
 
 ## Project status
 
-Day 1 includes npm workspaces, shared Zod contracts, a seven-asset synthetic fixture, node-fault reachability calculations, a Fastify API, and a React asset workspace. The UI uses an accessible asset list; interactive graph rendering, edge faults, recovery planning, persistence, reports, and deployment remain future work.
+The local app selects between synthetic starter and Navapur networks, injects asset or connection faults, and displays server-calculated impact and a fictional 2D map. Recovery planning, persistence, reports, and Sites verification remain pending. See [validation evidence](docs/codex-evidence/2026-12-04-validation.md) for 22 domain/API tests, 3 browser tests, build/typecheck results, review fixes and remaining work.
 
 ## Start here
 
@@ -54,4 +54,4 @@ npm start
 
 After building, `npm start` serves the web client and API at http://localhost:3001. Environment variables can override PORT and HOST; `.env.example` documents names but is not loaded automatically.
 
-Day 1 contracts deliberately expose only node faults through `failedNodeIds`; duration, edge faults, and richer versioned contracts are scheduled for the next increment.
+The API accepts versioned `faults` requests for asset/connection targets and temporarily accepts the Day 1 `failedNodeIds` shape for the starter fixture. No saved data currently depends on the legacy shape.

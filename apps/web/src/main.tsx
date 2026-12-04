@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { Network, Result } from "@infratwin/contracts";
+import type { Fault, Network, Result } from "@infratwin/contracts";
 import "./style.css";
+import { NetworkMap } from "./NetworkMap";
+
 async function request<T>(url: string, body?: unknown): Promise<T> {
-  const r = await fetch(
+  const response = await fetch(
     "/api/v1" + url,
     body
       ? {
@@ -13,136 +15,460 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
         }
       : undefined,
   );
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.message);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message ?? "The request failed.");
   return data;
 }
+
 function App() {
-  const [network, setNetwork] = useState<Network>();
+  const [availableNetworks, setAvailableNetworks] = useState<Network[]>([]);
+  const [networkId, setNetworkId] = useState("");
   const [result, setResult] = useState<Result>();
-  const [faults, setFaults] = useState<string[]>([]);
+  const [faults, setFaults] = useState<Fault[]>([]);
+  const [repairMinutes, setRepairMinutes] = useState(60);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function run(ids: string[]) {
+  const requestGeneration = useRef(0);
+  const network = useMemo(
+    () => availableNetworks.find((candidate) => candidate.id === networkId),
+    [availableNetworks, networkId],
+  );
+
+  async function run(selectedNetwork: Network, selectedFaults: Fault[]) {
+    const generation = ++requestGeneration.current;
     setBusy(true);
     setError("");
     try {
-      setResult(
-        await request<Result>("/simulate/outage", {
-          networkId: "starter-v1",
-          failedNodeIds: ids,
-        }),
-      );
-    } catch (e) {
-      setError(String(e));
+      const nextResult = await request<Result>("/simulate/outage", {
+        networkId: selectedNetwork.id,
+        networkVersion: selectedNetwork.version,
+        faults: selectedFaults,
+      });
+      if (generation === requestGeneration.current) setResult(nextResult);
+    } catch (caught) {
+      if (generation === requestGeneration.current)
+        setError(
+          caught instanceof Error ? caught.message : "The simulation failed.",
+        );
     } finally {
-      setBusy(false);
+      if (generation === requestGeneration.current) setBusy(false);
     }
   }
+
+  function toggleFault(target: Fault["target"], checked: boolean) {
+    if (!network) return;
+    const key = `${target.type}:${target.id}`;
+    const next = checked
+      ? [
+          ...faults,
+          {
+            id: `fault-${target.type.toLowerCase()}-${target.id}`,
+            target,
+            repairMinutes,
+          },
+        ]
+      : faults.filter(
+          (fault) => `${fault.target.type}:${fault.target.id}` !== key,
+        );
+    setFaults(next);
+    void run(network, next);
+  }
+
   useEffect(() => {
     void request<Network[]>("/networks")
-      .then((n) => {
-        setNetwork(n[0]);
-        void run([]);
+      .then((loaded) => {
+        setAvailableNetworks(loaded);
+        if (loaded[0]) setNetworkId(loaded[0].id);
       })
-      .catch((e) => setError(String(e)));
+      .catch((caught) =>
+        setError(
+          caught instanceof Error ? caught.message : "Could not load networks.",
+        ),
+      );
   }, []);
+
+  useEffect(() => {
+    if (network) void run(network, faults);
+    // Network changes intentionally start from a healthy baseline.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [networkId]);
+
+  function reset() {
+    if (!network) return;
+    setFaults([]);
+    void run(network, []);
+  }
+
   return (
-    <main>
-      <header>
-        <small>INFRASTRUCTURE INTELLIGENCE</small>
-        <h1>InfraTwin OS</h1>
-        <p>Explore failures. Understand the impact.</p>
+    <main className="shell">
+      <header className="topbar">
+        <a className="brand" href="#top" aria-label="InfraTwin OS home">
+          <span className="brand-mark" aria-hidden="true">
+            I
+          </span>
+          <span>
+            InfraTwin <b>OS</b>
+          </span>
+        </a>
+        <span className="header-tag">
+          RESILIENCE LAB <i />
+        </span>
       </header>
-      <aside>
-        Synthetic electricity network · Topology simulation, not electrical
-        power flow.
-      </aside>
-      {error && <p role="alert">{error}</p>}
-      {!network && !error && <p>Loading…</p>}
+
+      <section className="intro" id="top">
+        <div>
+          <p className="eyebrow">SYNTHETIC DISTRIBUTION NETWORKS</p>
+          <h1>
+            Explore the impact.
+            <br />
+            <em>Plan the response.</em>
+          </h1>
+          <p className="lede">
+            Introduce a hypothetical fault and trace which service areas lose
+            their connection to a source.
+          </p>
+        </div>
+        <div className="model-note">
+          <span className="note-icon" aria-hidden="true">
+            ↗
+          </span>
+          <div>
+            <b>Model boundary</b>
+            <p>
+              Topology reachability only. This is not electrical power flow or
+              operational guidance.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {!network && !error && (
+        <p className="loading">Loading synthetic networks…</p>
+      )}
       {network && (
         <>
-          <section aria-live="polite" className="metrics">
-            {[
-              ["Customers", result?.totalCustomers],
-              ["Affected", result?.affectedCustomers],
-              ["Critical sites affected", result?.affectedCriticalFacilities],
-            ].map(([label, value]) => (
-              <article key={label}>
-                <small>{label}</small>
-                <strong>{value ?? "—"}</strong>
-              </article>
-            ))}
-          </section>
-          <section className="workspace">
-            <div>
-              <h2>Starter network</h2>
-              <div className="assets">
-                {network.nodes.map((n) => (
-                  <article key={n.id}>
-                    <small>{n.id}</small>
-                    <h3>{n.name}</h3>
-                    <p>
-                      {n.customers} customers {n.critical ? "· Critical" : ""}
-                    </p>
-                    <b>
-                      {result?.nodes.find((v) => v.id === n.id)?.status ??
-                        "Awaiting result"}
-                    </b>
-                  </article>
+          <section className="control-strip" aria-label="Scenario settings">
+            <label className="select-field">
+              Network
+              <select
+                value={network.id}
+                onChange={(event) => {
+                  ++requestGeneration.current;
+                  setNetworkId(event.target.value);
+                  setFaults([]);
+                  setResult(undefined);
+                }}
+              >
+                {availableNetworks.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.name}
+                  </option>
                 ))}
-              </div>
-              <h3>Connections</h3>
-              <ul>
-                {network.edges.map((e) => (
-                  <li key={e.id}>
-                    {e.from} → {e.to}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void run(faults);
-              }}
-            >
-              <h2>Inject faults</h2>
-              <fieldset disabled={busy}>
-                <legend>Select failed assets</legend>
-                {network.nodes.map((n) => (
-                  <label key={n.id}>
-                    <input
-                      type="checkbox"
-                      checked={faults.includes(n.id)}
-                      onChange={(e) =>
-                        setFaults(
-                          e.target.checked
-                            ? [...faults, n.id]
-                            : faults.filter((id) => id !== n.id),
-                        )
-                      }
-                    />
-                    {n.id} · {n.name}
-                  </label>
-                ))}
-                <button>{busy ? "Calculating…" : "Simulate outage"}</button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFaults([]);
-                    void run([]);
+              </select>
+            </label>
+            <label className="duration-field">
+              Default repair duration
+              <span>
+                <input
+                  type="number"
+                  min={1}
+                  max={100000}
+                  step={1}
+                  value={repairMinutes}
+                  onChange={(event) => {
+                    const duration = Math.min(
+                      100000,
+                      Math.max(1, Number(event.target.value) || 1),
+                    );
+                    setRepairMinutes(duration);
+                    setFaults((current) =>
+                      current.map((fault) => ({
+                        ...fault,
+                        repairMinutes: duration,
+                      })),
+                    );
                   }}
-                >
-                  Reset
-                </button>
-              </fieldset>
-              <p>Metrics show the last completed simulation.</p>
-            </form>
+                />{" "}
+                min
+              </span>
+            </label>
+            <div className="control-meta">
+              <span className="synthetic-pill">
+                <i /> Synthetic data
+              </span>
+              <span>Network v{network.version}</span>
+            </div>
+            <button
+              className="quiet-button"
+              type="button"
+              disabled={busy || faults.length === 0}
+              onClick={reset}
+            >
+              Reset scenario
+            </button>
+          </section>
+
+          <section className="metric-grid" aria-live="polite" aria-busy={busy}>
+            <article className="metric-card">
+              <span>Affected customers</span>
+              <strong>
+                {result?.affectedCustomers.toLocaleString() ?? "—"}
+                <small>
+                  {" "}
+                  / {result?.totalCustomers.toLocaleString() ?? "—"}
+                </small>
+              </strong>
+              <div className="metric-foot">Synthetic service accounts</div>
+            </article>
+            <article className="metric-card">
+              <span>Customer availability</span>
+              <strong>
+                {result
+                  ? result.noCustomerLoad
+                    ? "No load"
+                    : `${result.availabilityPercent.toFixed(1)}%`
+                  : "—"}
+              </strong>
+              <div className="metric-foot">Reachable from a healthy source</div>
+            </article>
+            <article className="metric-card">
+              <span>Critical sites affected</span>
+              <strong>{result?.affectedCriticalFacilities ?? "—"}</strong>
+              <div className="metric-foot">
+                Hospitals, schools, and other flagged sites
+              </div>
+            </article>
+            <article className="metric-card metric-state">
+              <span>Scenario state</span>
+              <strong>
+                {busy
+                  ? "Calculating"
+                  : faults.length
+                    ? "Fault active"
+                    : "Healthy"}
+              </strong>
+              <div className="metric-foot">
+                {faults.length} fault{faults.length === 1 ? "" : "s"} applied
+              </div>
+            </article>
+          </section>
+
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">NETWORK WORKSPACE</p>
+              <h2>{network.name}</h2>
+            </div>
+            <span className="topology-count">
+              {network.nodes.length} assets <b>·</b> {network.edges.length}{" "}
+              connections
+            </span>
+          </div>
+
+          <section className="workspace">
+            <div className="network-panel">
+              <NetworkMap network={network} result={result} />
+              <div className="panel-heading">
+                <div>
+                  <h3>Topology assets</h3>
+                  <p>Choose an asset to model a failure.</p>
+                </div>
+                <span className="legend">
+                  <i className="legend-live" /> Energized{" "}
+                  <i className="legend-failed" /> Failed{" "}
+                  <i className="legend-off" /> Disconnected
+                </span>
+              </div>
+              <div className="asset-grid">
+                {network.nodes.map((node) => {
+                  const selected = faults.some(
+                    (fault) =>
+                      fault.target.type === "ASSET" &&
+                      fault.target.id === node.id,
+                  );
+                  const status =
+                    result?.nodes.find((item) => item.id === node.id)?.status ??
+                    "—";
+                  const serviceAccounts =
+                    node.kind === "FEEDER"
+                      ? (result?.feederCustomers.find(
+                          (item) => item.feederId === node.id,
+                        )?.customerCount ?? 0)
+                      : node.customerCount;
+                  return (
+                    <label
+                      className={`asset-card ${selected ? "is-selected" : ""}`}
+                      key={node.id}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        disabled={busy}
+                        onChange={(event) =>
+                          toggleFault(
+                            { type: "ASSET", id: node.id },
+                            event.target.checked,
+                          )
+                        }
+                      />
+                      <div className="asset-top">
+                        <span className="asset-kind">{node.kind}</span>
+                        <span
+                          className={`status status-${status.toLowerCase()}`}
+                        >
+                          {status}
+                        </span>
+                      </div>
+                      <b>{node.name}</b>
+                      <small>
+                        {node.id}
+                        {node.critical ? " · Critical" : ""}
+                      </small>
+                      {node.kind === "FEEDER" ? (
+                        <span className="asset-customers">
+                          {serviceAccounts.toLocaleString()}{" "}
+                          <small>downstream accounts</small>
+                        </span>
+                      ) : node.kind === "BUILDING" ? (
+                        <span className="asset-customers">
+                          {serviceAccounts.toLocaleString()}{" "}
+                          <small>service accounts</small>
+                        </span>
+                      ) : (
+                        <span className="asset-customers asset-neutral">
+                          {node.kind === "TRANSFORMER"
+                            ? "Transformer"
+                            : "Source node"}
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="connections-block">
+                <div className="panel-heading">
+                  <div>
+                    <h3>Connections</h3>
+                    <p>Fault a connection to isolate its downstream branch.</p>
+                  </div>
+                </div>
+                <div className="connection-list">
+                  {network.edges.map((edge) => {
+                    const selected = faults.some(
+                      (fault) =>
+                        fault.target.type === "CONNECTION" &&
+                        fault.target.id === edge.id,
+                    );
+                    const status =
+                      result?.edges.find((item) => item.id === edge.id)
+                        ?.status ?? "—";
+                    return (
+                      <label
+                        className={`connection-row ${selected ? "is-selected" : ""}`}
+                        key={edge.id}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          disabled={busy}
+                          onChange={(event) =>
+                            toggleFault(
+                              { type: "CONNECTION", id: edge.id },
+                              event.target.checked,
+                            )
+                          }
+                        />
+                        <span>{edge.from}</span>
+                        <span className="connection-line" aria-hidden="true" />
+                        <span>{edge.to}</span>
+                        <small>{status}</small>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className="footnote">
+                Each building represents a synthetic service cluster. Customer
+                counts are counted at buildings; feeder and transformer totals
+                are derived from connected clusters.
+              </p>
+            </div>
+
+            <aside className="scenario-panel">
+              <div className="panel-heading">
+                <div>
+                  <p className="eyebrow">CURRENT SCENARIO</p>
+                  <h3>Fault register</h3>
+                </div>
+              </div>
+              {faults.length === 0 ? (
+                <div className="empty-state">
+                  <span aria-hidden="true">＋</span>
+                  <b>No faults selected</b>
+                  <p>
+                    Select an asset or connection to calculate a hypothetical
+                    outage.
+                  </p>
+                </div>
+              ) : (
+                <ul className="fault-list">
+                  {faults.map((fault) => (
+                    <li key={fault.id}>
+                      <span className="fault-symbol" aria-hidden="true">
+                        !
+                      </span>
+                      <span>
+                        <b>{fault.target.id}</b>
+                        <small>
+                          {fault.target.type.toLowerCase()} ·{" "}
+                          {fault.repairMinutes} min repair
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove fault at ${fault.target.id}`}
+                        onClick={() => toggleFault(fault.target, false)}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="calculation-note">
+                <b>Calculation</b>
+                <p>
+                  Healthy source substations seed a directed reachability walk.
+                  Failed assets and connections are skipped during traversal.
+                  Repair durations are recorded for recovery planning.
+                </p>
+                <span>MODEL · TOPOLOGY REACHABILITY</span>
+              </div>
+              <div className="limits-note">
+                <b>For planning education</b>
+                <p>
+                  Results omit voltage, current, capacity, protection, and
+                  power-flow calculations.
+                </p>
+              </div>
+            </aside>
           </section>
         </>
       )}
+      <footer>
+        <span>
+          InfraTwin OS <b>·</b> Fictional network resilience lab
+        </span>
+        <span>
+          Deterministic calculations · No live infrastructure connection
+        </span>
+      </footer>
     </main>
   );
 }
+
 createRoot(document.getElementById("root")!).render(<App />);
