@@ -3,3 +3,5 @@ dist/
 .env
 coverage/
 *.db
+test-results/
+playwright-report/

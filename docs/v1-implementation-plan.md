@@ -1,6 +1,6 @@
 # InfraTwin OS v1.0 — implementation plan
 
-Status: **planning only**. This plan follows the owner's master instructions. The Day 1 npm/React/Fastify prototype proves only a small local node-fault path; it is not the verified Sites runtime or the complete V1 engine.
+Status: **implementation in progress**. The local app now has the versioned synthetic network contract, fixed starter and Navapur fixtures, and asset/connection outage flow. Automated tests remain pending. Task 000 has not been run; the Fastify prototype is not verified as a Sites runtime or production adapter.
 
 ## Delivery rule
 
@@ -24,6 +24,8 @@ Use the supported Sites scaffold in a disposable private proof of concept. Confi
 **Decision gate:** if Worker + D1 + required public access work, adapt the local skeleton to the supported scaffold. If public access or durable D1 is unavailable, record the capability gap and present a compatible hosted or runnable-release option for the owner's architecture decision.
 
 ## Slice 1 — canonical contracts and golden networks
+
+**Status:** local contract/outage slice passes typecheck, build, 22 domain/API tests and 3 browser tests. Scenario presets remain pending; Sites runtime proof remains a separate gate. See [validation evidence](codex-evidence/2026-12-04-validation.md).
 
 Replace the Day 1 `source`/`customers` and `failedNodeIds` contract with versioned `Network`, `Asset`, `Connection`, `Fault`, `Crew`, `Scenario`, and output schemas. Use asset types `SUBSTATION`, `FEEDER`, `TRANSFORMER`, `BUILDING`; distinguish direct node and edge faults. Keep one migration adapter for any saved Day 1 fixture shape only if data actually needs migration. Define stable IDs, network version, building category, critical designation, repair duration, layout position, and synthetic metadata. Bound input sizes with Zod at the HTTP boundary.
 
@@ -76,9 +78,9 @@ Build the City Studio, Digital Twin, Incident, Recovery, Counterfactual, Analyti
 | Current Day 1 state | V1 target | First action |
 |---|---|---|
 | Fastify `listen()` API and static file serving | Sites Worker route/`fetch` runtime | Task 000 scaffold proof, then adapter migration |
-| Compact `Network` and `failedNodeIds` | Versioned contracts with node/edge faults and durations | Slice 1 contract decision |
-| Node-only BFS and three metrics | Full validation, edge faults, explanations, availability | Slice 2 pure engine modules |
-| Fixed minimal fixture only | Fixed Navapur plus seeded generator | Slices 1 and 3 |
+| Legacy `failedNodeIds` request alongside versioned network contract | Remove compatibility adapter after checking for saved legacy data | Slice 1 transition |
+| Reachability and immediate impact for node/connection faults | Recovery scheduler, interruption metrics, and dependency explanations | Slices 2, 4, 5 |
+| Fixed starter and Navapur fixtures | Seeded bounded generator | Slice 3 |
 | Asset cards and checkboxes | Interactive graph and complete journeys | Slice 7 after runtime compatibility check |
 | No persistent records | Sites D1 migrations, isolation, immutable history | Task 000 proof then Slice 6 |
 | CI typecheck/test/build | Lint, dataset, security, browser and release checks | Add gates when each capability exists |

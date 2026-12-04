@@ -8,9 +8,10 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@infratwin/contracts": "*",
+    "maplibre-gl": "^6.20.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "@infratwin/contracts": "*"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "vite": "^6.3.0"

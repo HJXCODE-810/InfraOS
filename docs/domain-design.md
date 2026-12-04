@@ -11,11 +11,11 @@ SimulationRun 1 --- * RepairAssignment
 SimulationRun 1 --- * RecoverySnapshot
 ```
 
-### Proposed TypeScript shape
+### Current versioned TypeScript shape
 
 ```ts
-type AssetKind = 'SUBSTATION' | 'FEEDER' | 'TRANSFORMER' | 'CUSTOMER_SITE';
-type FaultTarget = { targetType: 'NODE' | 'EDGE'; targetId: string };
+type AssetKind = 'SUBSTATION' | 'FEEDER' | 'TRANSFORMER' | 'BUILDING';
+type FaultTarget = { type: 'ASSET' | 'CONNECTION'; id: string };
 type AssetStatus = 'ENERGIZED' | 'FAILED' | 'DISCONNECTED';
 type Strategy = 'CRITICAL_FIRST' | 'CUSTOMER_RECOVERY' | 'SHORTEST_REPAIR';
 
@@ -23,19 +23,21 @@ interface NetworkNode {
   id: string;
   name: string;
   kind: AssetKind;
-  customerCount: number;
+  customerCount: number; // service accounts; nonzero only on BUILDING assets
   critical: boolean;
-  position: { x: number; y: number };
+  buildingCategory: 'RESIDENTIAL' | 'COMMERCIAL' | 'INDUSTRIAL' | 'SCHOOL' | 'HOSPITAL' | 'OTHER_CRITICAL' | null;
+  position: { x: number; y: number }; // normalized schematic layout, not geography
 }
 
 interface NetworkEdge { id: string; from: string; to: string }
 interface NetworkSnapshot {
   id: string;
   version: number;
+  synthetic: true;
   nodes: NetworkNode[];
   edges: NetworkEdge[];
 }
-interface Fault extends FaultTarget { id: string; repairMinutes: number }
+interface Fault { id: string; target: FaultTarget; repairMinutes: number }
 interface Crew { id: string; name: string; availableAtMinute: number }
 interface Scenario {
   network: NetworkSnapshot;
@@ -107,9 +109,9 @@ Keep metric labels and units visible in reports. These are service-impact metric
 
 Seven nodes, six edges, 500 synthetic customer accounts: SS-01; feeders F-01 and F-02; residential B-01 (120); school B-02 (30); hospital B-03 (100, critical); apartments B-04 (250). The feeders have 150 and 350 accounts respectively. This supports explicit golden tests before scaling up.
 
-### Navapur reference fixture (later expansion)
+### Navapur synthetic fixture
 
-One substation, three feeders, six transformers, twelve customer clusters, 1,580 synthetic accounts, two critical facilities. Maintain a single source of truth for topology and customer totals. Reconcile every table/example against the fixture before publishing. Version the fixture and never imply it is based on an actual city or utility.
+One source substation, three feeders, six transformers, twelve building clusters, 21 connections, 1,580 synthetic service accounts, and two critical facilities. Counts are stored on building clusters and derived feeder totals are 300, 800, and 480. Maintain a single source of truth for topology and customer totals. Coordinates are normalized schematic positions. The fixture is synthetic and does not describe an actual city or utility.
 
 ## 7. Golden acceptance cases
 
