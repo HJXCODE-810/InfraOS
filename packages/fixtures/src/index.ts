@@ -186,3 +186,4 @@ export const network: LegacyNetwork = legacyNetworkSchema.parse({
 });
 
 export const networks: Network[] = [starterNetwork, navapurNetwork];
+export { scenarioPresets } from "./presets.js";

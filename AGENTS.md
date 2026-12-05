@@ -20,7 +20,7 @@ The product is named **InfraTwin OS**. Do not rename it “InfraTwin OS Lite.”
 
 ## Proposed architecture
 
-Use the V1 plan in `docs/v1-implementation-plan.md`: React/TypeScript, a Sites-compatible Worker API, managed D1 behind repository interfaces, shared Zod contracts, a framework-independent TypeScript engine, Vitest, Playwright, and GitHub Actions. The existing Fastify local server is a Day 1 prototype, not a verified production runtime. Preserve the pure engine while adapting the transport and persistence layers after Task 000. Record material changes in an ADR.
+Use `docs/PROJECT.md` as the concise current product/domain/architecture reference. The target is React/TypeScript, a Sites-compatible Worker API, managed D1 behind repository interfaces, shared Zod contracts, a framework-independent TypeScript engine, Vitest, Playwright, and GitHub Actions. The existing Fastify local server is a local prototype, not a verified production runtime. Preserve the pure engine while adapting transport and persistence only after runtime validation. Record material decisions in the key design decision table in `docs/PROJECT.md` and update it when they change.
 
 Dependency direction:
 

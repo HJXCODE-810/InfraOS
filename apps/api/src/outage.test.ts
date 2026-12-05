@@ -18,6 +18,9 @@ it("validates versioned network/API workflow and safe errors", async () => {
     });
   try {
     expect((await app.inject("/api/v1/networks")).json()).toHaveLength(2);
+    expect((await app.inject("/api/v1/scenario-presets")).json()).toHaveLength(
+      12,
+    );
     const valid = await post(payload);
     expect(valid.statusCode).toBe(200);
     expect(simulationResultSchema.parse(valid.json()).affectedCustomers).toBe(

@@ -13,6 +13,8 @@
     "test": "vitest run",
     "build": "npm run build -w @infratwin/web",
     "start": "tsx apps/api/src/server.ts",
+    "release:prepare": "node scripts/prepare-release.mjs",
+    "release:smoke": "node scripts/smoke-release.mjs",
     "format": "prettier --write \"apps/**/*.{ts,tsx,css,html,json}\" \"packages/**/*.{ts,json}\"",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,html,json}\" \"packages/**/*.{ts,json}\""
   },
