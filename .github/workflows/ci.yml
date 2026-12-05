@@ -16,6 +16,35 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run release:prepare -- --skip-build
+      - name: Install and smoke-test the extracted runnable release
+        run: |
+          mkdir -p "$RUNNER_TEMP/infratwin-release"
+          tar -xzf release/infratwin-os.tar.gz -C "$RUNNER_TEMP/infratwin-release"
+          cd "$RUNNER_TEMP/infratwin-release"
+          npm ci
+          npm run release:smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: infratwin-runnable-release
+          path: release/infratwin-os.tar.gz
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failure-evidence
+          path: test-results/

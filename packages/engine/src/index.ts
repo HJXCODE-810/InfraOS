@@ -7,6 +7,15 @@ import {
   type Network,
   type Result,
 } from "@infratwin/contracts";
+import { explainBuildings } from "./explanations.js";
+export { generateNetwork } from "./generation.js";
+export { screenNetwork } from "./screening.js";
+export { runResilienceStudy } from "./resilienceStudy.js";
+export { simulateRecovery, compareRecovery } from "./recovery.js";
+export {
+  compareImprovements,
+  validateImprovementInput,
+} from "./improvements.js";
 
 function validateCanonicalNetwork(network: Network): void {
   const nodeIds = new Set(network.nodes.map((node) => node.id));
@@ -234,6 +243,7 @@ export function simulate(
         : (100 * (totalCustomers - affectedCustomers)) / totalCustomers,
     noCustomerLoad: totalCustomers === 0,
     affectedCriticalFacilities,
+    explanations: explainBuildings(parsed, faults),
     feederCustomers: calculateFeederTotals(parsed),
     nodes: [...parsed.nodes]
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
